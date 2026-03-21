@@ -70,6 +70,17 @@ export default function Index() {
     [doParse]
   );
 
+  const handleGlobalDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      dragCounter.current = 0;
+      setIsDraggingGlobal(false);
+      const f = e.dataTransfer.files[0];
+      if (f) handleFile(f);
+    },
+    [handleFile]
+  );
+
   const handleDelimiterChange = useCallback(
     async (delimiter: string) => {
       setCustomDelimiter(delimiter);
