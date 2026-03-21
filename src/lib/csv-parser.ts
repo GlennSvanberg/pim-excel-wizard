@@ -18,9 +18,9 @@ export function getDelimiterLabel(delimiter: string): string {
   return DELIMITER_LABELS[delimiter] || `"${delimiter}"`;
 }
 
-export function parseCSV(file: File): Promise<ParseResult> {
+export function parseCSV(file: File, customDelimiter?: string): Promise<ParseResult> {
   return new Promise((resolve, reject) => {
-    Papa.parse(file, {
+    const config: Papa.ParseConfig = {
       header: true,
       skipEmptyLines: true,
       dynamicTyping: false,
@@ -34,6 +34,10 @@ export function parseCSV(file: File): Promise<ParseResult> {
       error(err) {
         reject(err);
       },
-    });
+    };
+    if (customDelimiter) {
+      config.delimiter = customDelimiter;
+    }
+    Papa.parse(file, config);
   });
 }
