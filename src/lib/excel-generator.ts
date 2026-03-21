@@ -1,6 +1,21 @@
 import ExcelJS from "exceljs";
+import { invoke } from "@tauri-apps/api/core";
 import { saveAs } from "file-saver";
 import type { ParseResult } from "./csv-parser";
+
+function isTauriWebview(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
+/** Base64 for IPC; avoids stack overflow on large buffers. */
+function uint8ArrayToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk) as unknown as number[]);
+  }
+  return btoa(binary);
+}
 
 const CHUNK_SIZE = 5000;
 
@@ -61,7 +76,16 @@ export async function downloadExcelInBrowser(
   filename = "export.xlsx"
 ): Promise<void> {
   const buf = await buildExcelBuffer(data, onProgress);
-  const blob = new Blob([buf], {
+
+  if (isTauriWebview()) {
+    await invoke("save_excel_workbook", {
+      defaultName: filename,
+      contentsBase64: uint8ArrayToBase64(buf),
+    });
+    return;
+  }
+
+  const blob = new Blob([new Uint8Array(buf)], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
   saveAs(blob, filename);

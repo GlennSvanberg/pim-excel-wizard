@@ -8,9 +8,17 @@ interface DropzoneProps {
   currentFile: File | null;
   fullPage?: boolean;
   compact?: boolean;
+  /** Reset parent drag counters / overlay (e.g. nested dragenter/dragleave bugs in WebView2). */
+  onDragSessionEnd?: () => void;
 }
 
-export default function Dropzone({ onFile, currentFile, fullPage, compact }: DropzoneProps) {
+export default function Dropzone({
+  onFile,
+  currentFile,
+  fullPage,
+  compact,
+  onDragSessionEnd,
+}: DropzoneProps) {
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -19,10 +27,11 @@ export default function Dropzone({ onFile, currentFile, fullPage, compact }: Dro
       e.preventDefault();
       e.stopPropagation();
       setIsDragging(false);
+      onDragSessionEnd?.();
       const file = e.dataTransfer.files[0];
       if (file) onFile(file);
     },
-    [onFile]
+    [onFile, onDragSessionEnd]
   );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -34,6 +43,8 @@ export default function Dropzone({ onFile, currentFile, fullPage, compact }: Dro
   const handleDragLeave = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    const next = e.relatedTarget as Node | null;
+    if (next && e.currentTarget.contains(next)) return;
     setIsDragging(false);
   }, []);
 
@@ -101,13 +112,13 @@ export default function Dropzone({ onFile, currentFile, fullPage, compact }: Dro
     >
       {fileInput}
 
-      {/* Animated icon */}
+      {/* Animated icon — pointer-events-none avoids spurious dragleave when hovering children (WebView). */}
       <motion.div
         animate={{
           scale: isDragging ? 1.1 : 1,
         }}
         transition={{ duration: 0.25 }}
-        className="flex h-20 w-20 items-center justify-center rounded-2xl bg-secondary/60 border border-border/50"
+        className="pointer-events-none flex h-20 w-20 items-center justify-center rounded-2xl bg-secondary/60 border border-border/50"
       >
         {currentFile ? (
           <FileSpreadsheet className="h-9 w-9 text-primary" />
@@ -117,14 +128,14 @@ export default function Dropzone({ onFile, currentFile, fullPage, compact }: Dro
       </motion.div>
 
       {currentFile ? (
-        <div>
+        <div className="pointer-events-none">
           <p className="text-sm font-medium text-foreground">{currentFile.name}</p>
           <p className="mt-1 text-xs text-muted-foreground">
             {formatSize(currentFile.size)} — Drop another file to replace
           </p>
         </div>
       ) : (
-        <div>
+        <div className="pointer-events-none">
           <p className="text-base font-medium text-foreground">Drop your file here</p>
           <p className="mt-1 text-sm text-muted-foreground">or click to browse</p>
         </div>

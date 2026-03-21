@@ -52,8 +52,13 @@ export default function Index() {
 
   const handleGlobalDragLeave = useCallback((e: React.DragEvent) => {
     e.preventDefault();
+    const next = e.relatedTarget as Node | null;
+    if (next && e.currentTarget.contains(next)) return;
     dragCounter.current--;
-    if (dragCounter.current === 0) setIsDraggingGlobal(false);
+    if (dragCounter.current <= 0) {
+      dragCounter.current = 0;
+      setIsDraggingGlobal(false);
+    }
   }, []);
 
   const handleGlobalDragOver = useCallback((e: React.DragEvent) => {
@@ -97,15 +102,19 @@ export default function Index() {
     [doParse]
   );
 
+  const resetDragUi = useCallback(() => {
+    dragCounter.current = 0;
+    setIsDraggingGlobal(false);
+  }, []);
+
   const handleGlobalDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
-      dragCounter.current = 0;
-      setIsDraggingGlobal(false);
+      resetDragUi();
       const f = e.dataTransfer.files[0];
       if (f) handleFile(f);
     },
-    [handleFile]
+    [handleFile, resetDragUi]
   );
 
   const handleAutoDetectChange = useCallback(
@@ -159,8 +168,15 @@ export default function Index() {
     try {
       const stem = file?.name?.replace(/\.[^/.]+$/, "") || "export";
       await downloadExcelInBrowser(data, setProgress, `${stem}.xlsx`);
-    } catch {
-      setError("Failed to generate Excel file.");
+    } catch (err) {
+      const msg =
+        typeof err === "string"
+          ? err
+          : err instanceof Error
+            ? err.message
+            : "Failed to generate Excel file.";
+      if (/save cancelled|Save cancelled/i.test(msg)) return;
+      setError(msg);
     } finally {
       setGenerating(false);
     }
@@ -169,7 +185,13 @@ export default function Index() {
   /* ── Empty state: full-page dropzone ── */
   if (!data) {
     return (
-      <div className="flex h-screen flex-col">
+      <div
+        className="flex h-screen flex-col"
+        onDragEnter={handleGlobalDragEnter}
+        onDragLeave={handleGlobalDragLeave}
+        onDragOver={handleGlobalDragOver}
+        onDrop={handleGlobalDrop}
+      >
         {/* Compact header */}
         <motion.header
           initial="hidden"
@@ -212,7 +234,12 @@ export default function Index() {
           variants={reveal}
           className="flex-1"
         >
-          <Dropzone onFile={handleFile} currentFile={file} fullPage />
+          <Dropzone
+            onFile={handleFile}
+            currentFile={file}
+            fullPage
+            onDragSessionEnd={resetDragUi}
+          />
         </motion.div>
 
         {error && (
@@ -285,7 +312,12 @@ export default function Index() {
               </Button>
             )}
             {/* Replace file */}
-            <Dropzone onFile={handleFile} currentFile={file} compact />
+            <Dropzone
+              onFile={handleFile}
+              currentFile={file}
+              compact
+              onDragSessionEnd={resetDragUi}
+            />
 
             {/* Download */}
             {generating ? (

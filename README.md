@@ -1,57 +1,164 @@
-# Csv to Excel
+# CSV to Excel
 
-Convert CSV files to Excel (`.xlsx`) entirely on your device: upload or drop a file, preview the parsed grid, adjust the delimiter if needed, then download. Parsing and export use [Papa Parse](https://www.papaparse.com/) and [ExcelJS](https://github.com/exceljs/exceljs).
+A small tool to turn **CSV** files into **Excel workbooks** (`.xlsx`). You get a **preview grid**, optional **delimiter override**, then **download**—with parsing and export running **on your machine**, not on a server.
 
-## Web (Vercel)
+**Stack:** [Vite](https://vitejs.dev/) + [React](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/), [Papa Parse](https://www.papaparse.com/) for CSV, [ExcelJS](https://github.com/exceljs/exceljs) for `.xlsx`. The **web** build is a static SPA (e.g. [Vercel](https://vercel.com/)). The **desktop** build is the **same UI** inside [Tauri 2](https://v2.tauri.app/) (Rust shell + the OS webview—**WebView2** on Windows).
 
-Deploy the Vite app as usual. Optionally set **`VITE_DESKTOP_DOWNLOAD_URL`** in the host environment to the stable Windows installer URL (see [Desktop app](#desktop-app-tauri)) so the site shows a **Desktop app** button.
+---
 
-Copy [`.env.example`](.env.example) to `.env.local` for local web dev if you want to test that link.
+## What you can do
 
-## Desktop app (Tauri)
+| Mode | What happens |
+|------|----------------|
+| **Web** | Open the site, drop or pick a CSV, tweak delimiter if needed, download `.xlsx`. Data stays in the browser. |
+| **Desktop (window)** | Install/run the Windows app: same flow as the web app, fully offline after install. |
+| **Desktop (CLI)** | Start the app with **one or more file paths** (e.g. drag a `.csv` onto the `.exe`, or run `Csv to Excel.exe C:\path\file.csv`). Each file becomes **`basename.xlsx`** in the **same folder**, then the process **exits**—no UI. |
+| **“Desktop app” button (web only)** | If you set `VITE_DESKTOP_DOWNLOAD_URL`, the site shows a link to your **Windows installer**; that link is **hidden** inside the packaged desktop app. |
 
-The same UI is wrapped with [Tauri 2](https://v2.tauri.app/): **Rust + system WebView** (WebView2 on Windows). Requires [Rust](https://rustup.rs/) and **Visual Studio Build Tools** (MSVC + Windows SDK) on Windows to compile locally. If `tauri build` fails with **`link.exe` not found**, install [Build Tools for Visual Studio](https://visualstudio.microsoft.com/visual-cpp-build-tools/) and select the **“Desktop development with C++”** workload (includes the MSVC linker), then open a **new** terminal and run `npm run tauri build` again.
+---
+
+## Requirements
+
+- **Node.js** 18+ (22 recommended for CI parity)
+- **npm**
+- **Desktop builds (local):** [Rust](https://rustup.rs/) + **Visual Studio Build Tools** with **“Desktop development with C++”** (MSVC + Windows SDK). If `cargo` / `tauri build` fails with **`link.exe` not found**, install the C++ workload and use a **new** terminal. See [Build Tools for Visual Studio](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
+
+---
+
+## Run locally
 
 ```bash
 npm install
+```
+
+### Web only (browser)
+
+```bash
+npm run dev
+```
+
+Open **http://localhost:1420** (port is shared with Tauri dev so one config fits both).
+
+Optional: copy [`.env.example`](.env.example) to **`.env.local`** and set `VITE_DESKTOP_DOWNLOAD_URL` to test the **Desktop app** button (e.g. your GitHub `releases/latest` URL or any `http://` URL that serves the installer).
+
+### Desktop shell (webview + hot reload)
+
+```bash
 npm run tauri:dev
 ```
 
-Build the Windows installer (NSIS):
+Starts Vite and opens the Tauri window. The **Desktop app** CTA is **not** shown here (you are already in the desktop app).
+
+### Production web preview
+
+```bash
+npm run build
+npm run preview
+```
+
+---
+
+## Build
+
+### Static site (`dist/`)
+
+```bash
+npm run build
+```
+
+Output: **`dist/`** — deploy this folder (Vercel, Netlify, any static host).
+
+### Windows installer (NSIS)
 
 ```bash
 npm run tauri build
 ```
 
-### CLI / “open with” conversion
+1. Runs `npm run build` (Vite).
+2. Compiles the Rust project and bundles the app.
+3. Produces an **NSIS setup** under:
 
-If you start the app with one or more **existing file paths** (e.g. drag a `.csv` onto the `.exe`, or `Csv to Excel.exe path\to\file.csv`), it converts each file to **`{name}.xlsx`** next to the source and exits—no UI. Double-click with no arguments opens the normal window.
+   `src-tauri/target/release/bundle/nsis/`
 
-### GitHub Actions release
+   (filename includes product name and version.)
 
-Pushing a tag matching `v*` (e.g. `v0.1.0`) runs [`.github/workflows/release-desktop.yml`](.github/workflows/release-desktop.yml), which uploads **`csv-to-excel-windows-x64-setup.exe`** as a release asset with a **stable name** so this URL stays valid:
+That installer is what users run; it is **not** a single file you copy without running—it's a normal Windows setup. After install, shortcuts point to the real executable. **Headless conversion** works when that executable is launched **with file path arguments** (or drag-and-drop onto the exe, depending on Windows behavior).
 
-`https://github.com/<OWNER>/<REPO>/releases/latest/download/csv-to-excel-windows-x64-setup.exe`
+---
 
-Set `VITE_DESKTOP_DOWNLOAD_URL` on Vercel to that URL (with your org/repo filled in).
+## Environment variables
 
-`workflow_dispatch` on the same workflow builds the installer and attaches it as a **workflow artifact** (no release unless the run is on a `v*` tag push).
+| Variable | Where | Purpose |
+|----------|--------|---------|
+| `VITE_DESKTOP_DOWNLOAD_URL` | `.env.local` (dev), Vercel **Environment Variables** (prod) | Full URL to the **stable** Windows installer asset. If unset, the web UI does not show **Desktop app**. |
 
-## Development (web only)
+Example for this repo after a release exists:
 
-```bash
-npm install
-npm run dev
+```text
+VITE_DESKTOP_DOWNLOAD_URL=https://github.com/GlennSvanberg/pim-excel-wizard/releases/latest/download/csv-to-excel-windows-x64-setup.exe
 ```
 
-Dev server listens on **port 1420** (aligned with `tauri dev`).
+`releases/latest` always resolves to the latest **non-prerelease** GitHub Release; the asset name **`csv-to-excel-windows-x64-setup.exe`** is produced by CI so the URL stays stable across versions.
+
+---
+
+## Releases and CI
+
+[`.github/workflows/release-desktop.yml`](.github/workflows/release-desktop.yml) runs on **`windows-latest`** when you **push a tag** matching **`v*`** (e.g. `v0.1.0`).
+
+1. Checks out the repo, runs `npm ci`, builds with `npm run tauri build`.
+2. Copies the NSIS `*-setup.exe` to **`csv-to-excel-windows-x64-setup.exe`**.
+3. Creates a **GitHub Release** for that tag and uploads that file.
+4. Also uploads the same file as a **workflow artifact** (handy for debugging).
+
+**Manual dispatch** (`workflow_dispatch`) builds and uploads an **artifact** only; it does **not** create a release unless you adjust the workflow.
+
+To cut a new desktop release:
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+Then watch **Actions** on GitHub until the run is green.
+
+---
+
+## Project layout (high level)
+
+| Path | Role |
+|------|------|
+| `src/` | React app (pages, components, styles) |
+| `src/lib/csv-parser.ts` | CSV → grid data (shared web + desktop) |
+| `src/lib/excel-generator.ts` | Grid data → `.xlsx` buffer / browser download |
+| `src/desktop/headless.ts` | Tauri-only: argv paths → read CSV → write `.xlsx` → `exit` |
+| `src-tauri/` | Tauri Rust project, icons, `tauri.conf.json`, capabilities |
+| `public/` | Static assets, PWA icons, favicon |
+| `.github/workflows/` | Desktop release workflow |
+
+---
+
+## Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Vite dev server (port **1420**) |
+| `npm run build` | Production Vite build → `dist/` |
+| `npm run preview` | Serve `dist/` locally |
+| `npm run lint` | ESLint |
+| `npm run test` | Vitest |
+| `npm run tauri:dev` | Tauri + Vite dev |
+| `npm run tauri build` | Full Windows desktop build (NSIS) |
+
+---
 
 ## Icons
 
-Raster icons (`favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) are generated from the same layout as `public/favicon.svg`. To regenerate after editing the SVG layout, install [Pillow](https://pypi.org/project/pillow/) and run:
+- **Site / PWA:** `public/favicon.svg` drives raster icons. Regenerate with Pillow: `python scripts/generate-icons.py` (see script / project notes).
+- **Tauri:** `src-tauri/icons/` — regenerate from a square PNG, e.g. `npx tauri icon public/icon-512.png`.
 
-```bash
-python scripts/generate-icons.py
-```
+---
 
-Tauri tray/app icons live under `src-tauri/icons/` (regenerate with `npx tauri icon public/icon-512.png`).
+## Privacy
+
+CSV is parsed and Excel is generated **on the user’s device**. The **web** app does not send file contents through your backend for conversion (static hosting only serves the UI). The **desktop** app uses the same conversion code; CLI mode reads/writes files via Tauri’s filesystem APIs.

@@ -1,6 +1,6 @@
 [package]
 name = "csv-to-excel"
-version = "0.0.0"
+version = "0.1.0"
 description = "Convert CSV to Excel locally"
 authors = ["csv-to-excel"]
 edition = "2021"
@@ -9,7 +9,9 @@ edition = "2021"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+base64 = "0.22"
 tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-process = "2"
 
