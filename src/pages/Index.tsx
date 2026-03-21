@@ -1,6 +1,6 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Download, ShieldCheck, FileSpreadsheet, Upload } from "lucide-react";
+import { Download, ShieldCheck, FileSpreadsheet } from "lucide-react";
 import Dropzone from "@/components/Dropzone";
 import FileStats from "@/components/FileStats";
 import PreviewTable from "@/components/PreviewTable";
@@ -28,6 +28,24 @@ export default function Index() {
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [customDelimiter, setCustomDelimiter] = useState<string>("");
+  const [isDraggingGlobal, setIsDraggingGlobal] = useState(false);
+  const dragCounter = useRef(0);
+
+  const handleGlobalDragEnter = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    dragCounter.current++;
+    if (dragCounter.current === 1) setIsDraggingGlobal(true);
+  }, []);
+
+  const handleGlobalDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    dragCounter.current--;
+    if (dragCounter.current === 0) setIsDraggingGlobal(false);
+  }, []);
+
+  const handleGlobalDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+  }, []);
 
   const doParse = useCallback(async (f: File, delimiter?: string) => {
     setData(null);
@@ -50,6 +68,17 @@ export default function Index() {
       await doParse(f);
     },
     [doParse]
+  );
+
+  const handleGlobalDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      dragCounter.current = 0;
+      setIsDraggingGlobal(false);
+      const f = e.dataTransfer.files[0];
+      if (f) handleFile(f);
+    },
+    [handleFile]
   );
 
   const handleDelimiterChange = useCallback(
@@ -119,7 +148,26 @@ export default function Index() {
 
   /* ── Data loaded: toolbar + table layout ── */
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
+    <div
+      className="relative flex h-screen flex-col overflow-hidden"
+      onDragEnter={handleGlobalDragEnter}
+      onDragLeave={handleGlobalDragLeave}
+      onDragOver={handleGlobalDragOver}
+      onDrop={handleGlobalDrop}
+    >
+      {/* Drag overlay */}
+      <AnimatePresence>
+        {isDraggingGlobal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm border-2 border-dashed border-primary/50 rounded-lg"
+          >
+            <p className="text-lg font-medium text-primary">Drop file to replace</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {/* Top bar */}
       <motion.div
         initial="hidden"
