@@ -125,22 +125,8 @@ export default function Dropzone({ onFile, currentFile, fullPage, compact }: Dro
         </div>
       ) : (
         <div>
-          <p className="text-base font-medium text-foreground">
-            Drop your CSV or TXT file here
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            or click to browse — supports any delimiter
-          </p>
-          <div className="mt-4 flex items-center justify-center gap-2">
-            {["comma", "semicolon", "pipe", "tab", "§"].map((d) => (
-              <span
-                key={d}
-                className="rounded-md bg-secondary px-2 py-0.5 text-xs text-muted-foreground"
-              >
-                {d}
-              </span>
-            ))}
-          </div>
+          <p className="text-base font-medium text-foreground">Drop your file here</p>
+          <p className="mt-1 text-sm text-muted-foreground">or click to browse</p>
         </div>
       )}
     </div>

@@ -2,48 +2,48 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Design system — dark-first with blue accents. All colors HSL. */
+/* Design system — dark-first, matches app icon: charcoal #212936 + green #22c55e. All colors HSL. */
 
 @layer base {
   :root {
-    --background: 220 20% 7%;
-    --foreground: 210 20% 92%;
+    --background: 217 24% 17%;
+    --foreground: 210 40% 96%;
 
-    --card: 220 18% 10%;
-    --card-foreground: 210 20% 92%;
+    --card: 217 22% 20%;
+    --card-foreground: 210 40% 96%;
 
-    --popover: 220 18% 10%;
-    --popover-foreground: 210 20% 92%;
+    --popover: 217 22% 20%;
+    --popover-foreground: 210 40% 96%;
 
-    --primary: 217 91% 60%;
-    --primary-foreground: 220 20% 7%;
+    --primary: 142 71% 45%;
+    --primary-foreground: 144 61% 11%;
 
-    --secondary: 220 16% 14%;
-    --secondary-foreground: 210 20% 85%;
+    --secondary: 217 18% 24%;
+    --secondary-foreground: 210 35% 92%;
 
-    --muted: 220 14% 14%;
-    --muted-foreground: 215 12% 52%;
+    --muted: 217 16% 22%;
+    --muted-foreground: 215 14% 58%;
 
-    --accent: 217 91% 60%;
-    --accent-foreground: 220 20% 7%;
+    --accent: 142 71% 45%;
+    --accent-foreground: 144 61% 11%;
 
     --destructive: 0 72% 51%;
-    --destructive-foreground: 210 20% 98%;
+    --destructive-foreground: 210 40% 98%;
 
-    --border: 220 14% 16%;
-    --input: 220 14% 16%;
-    --ring: 217 91% 60%;
+    --border: 217 16% 26%;
+    --input: 217 16% 26%;
+    --ring: 142 71% 45%;
 
     --radius: 0.5rem;
 
-    --sidebar-background: 220 18% 8%;
-    --sidebar-foreground: 210 20% 92%;
-    --sidebar-primary: 217 91% 60%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 14% 14%;
-    --sidebar-accent-foreground: 210 20% 92%;
-    --sidebar-border: 220 14% 16%;
-    --sidebar-ring: 217 91% 60%;
+    --sidebar-background: 217 24% 14%;
+    --sidebar-foreground: 210 40% 96%;
+    --sidebar-primary: 142 71% 45%;
+    --sidebar-primary-foreground: 144 61% 11%;
+    --sidebar-accent: 217 16% 22%;
+    --sidebar-accent-foreground: 210 40% 96%;
+    --sidebar-border: 217 16% 26%;
+    --sidebar-ring: 142 71% 45%;
   }
 }
 
