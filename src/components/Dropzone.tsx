@@ -1,13 +1,16 @@
 import { useCallback, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Upload, FileSpreadsheet } from "lucide-react";
+import { Upload, FileSpreadsheet, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface DropzoneProps {
   onFile: (file: File) => void;
   currentFile: File | null;
+  fullPage?: boolean;
+  compact?: boolean;
 }
 
-export default function Dropzone({ onFile, currentFile }: DropzoneProps) {
+export default function Dropzone({ onFile, currentFile, fullPage, compact }: DropzoneProps) {
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -35,6 +38,31 @@ export default function Dropzone({ onFile, currentFile }: DropzoneProps) {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
+  /* ── Compact: just a replace button ── */
+  if (compact) {
+    return (
+      <>
+        <input
+          ref={inputRef}
+          type="file"
+          accept=".csv,.txt"
+          className="hidden"
+          onChange={handleChange}
+        />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => inputRef.current?.click()}
+          className="gap-1.5 text-xs"
+        >
+          <RefreshCw className="h-3 w-3" />
+          Replace file
+        </Button>
+      </>
+    );
+  }
+
+  /* ── Full-page dropzone ── */
   return (
     <motion.div
       onDragOver={(e) => {
@@ -44,14 +72,10 @@ export default function Dropzone({ onFile, currentFile }: DropzoneProps) {
       onDragLeave={() => setIsDragging(false)}
       onDrop={handleDrop}
       onClick={() => inputRef.current?.click()}
-      animate={{
-        scale: isDragging ? 1.02 : 1,
-        borderColor: isDragging
-          ? "hsl(222.2, 47.4%, 11.2%)"
-          : "hsl(214.3, 31.8%, 91.4%)",
-      }}
-      transition={{ duration: 0.2 }}
-      className="relative flex cursor-pointer flex-col items-center justify-center gap-4 rounded-xl border-2 border-dashed bg-muted/30 px-8 py-16 text-center transition-colors hover:bg-muted/50"
+      className={`relative flex cursor-pointer flex-col items-center justify-center gap-5 text-center transition-colors
+        ${fullPage ? "h-full" : "rounded-xl border-2 border-dashed px-8 py-16"}
+        ${isDragging ? "bg-primary/5" : "hover:bg-secondary/30"}
+      `}
     >
       <input
         ref={inputRef}
@@ -61,31 +85,50 @@ export default function Dropzone({ onFile, currentFile }: DropzoneProps) {
         onChange={handleChange}
       />
 
+      {/* Animated ring */}
+      <motion.div
+        animate={{
+          scale: isDragging ? 1.1 : 1,
+          boxShadow: isDragging
+            ? "0 0 0 3px hsl(217 91% 60% / 0.3)"
+            : "0 0 0 0px hsl(217 91% 60% / 0)",
+        }}
+        transition={{ duration: 0.25 }}
+        className="flex h-20 w-20 items-center justify-center rounded-2xl bg-secondary/60 border border-border/50"
+      >
+        {currentFile ? (
+          <FileSpreadsheet className="h-9 w-9 text-primary" />
+        ) : (
+          <Upload className="h-9 w-9 text-muted-foreground/50" />
+        )}
+      </motion.div>
+
       {currentFile ? (
-        <>
-          <FileSpreadsheet className="h-12 w-12 text-primary" />
-          <div>
-            <p className="text-sm font-medium text-foreground">
-              {currentFile.name}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {formatSize(currentFile.size)} — Drop another file to replace
-            </p>
-          </div>
-        </>
+        <div>
+          <p className="text-sm font-medium text-foreground">{currentFile.name}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {formatSize(currentFile.size)} — Drop another file to replace
+          </p>
+        </div>
       ) : (
-        <>
-          <Upload className="h-12 w-12 text-muted-foreground/60" />
-          <div>
-            <p className="text-sm font-medium text-foreground">
-              Drop your CSV or TXT file here
-            </p>
-            <p className="text-xs text-muted-foreground">
-              or click to browse — supports comma, semicolon, pipe, and tab
-              delimiters
-            </p>
+        <div>
+          <p className="text-base font-medium text-foreground">
+            Drop your CSV or TXT file here
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            or click to browse — supports any delimiter
+          </p>
+          <div className="mt-4 flex items-center justify-center gap-2">
+            {["comma", "semicolon", "pipe", "tab", "§"].map((d) => (
+              <span
+                key={d}
+                className="rounded-md bg-secondary px-2 py-0.5 text-xs text-muted-foreground"
+              >
+                {d}
+              </span>
+            ))}
           </div>
-        </>
+        </div>
       )}
     </motion.div>
   );

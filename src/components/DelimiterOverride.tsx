@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { getDelimiterLabel } from "@/lib/csv-parser";
 import { RotateCcw } from "lucide-react";
 
 interface DelimiterOverrideProps {
@@ -39,55 +37,46 @@ export default function DelimiterOverride({
   };
 
   return (
-    <div className="rounded-lg border bg-card px-4 py-3 space-y-2">
-      <div className="flex items-center justify-between">
-        <Label className="text-xs text-muted-foreground">
-          {isOverridden
-            ? `Delimiter overridden to: ${getDelimiterLabel(customDelimiter)}`
-            : "Wrong delimiter? Override it:"}
-        </Label>
-        {isOverridden && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleReset}
-            className="h-6 px-2 text-xs gap-1"
-          >
-            <RotateCcw className="h-3 w-3" />
-            Auto-detect
-          </Button>
-        )}
-      </div>
-      <div className="flex items-center gap-2 flex-wrap">
-        {COMMON_DELIMITERS.map((d) => (
-          <Button
-            key={d.value}
-            variant={customDelimiter === d.value ? "default" : "outline"}
-            size="sm"
-            className="h-7 px-3 text-xs"
-            onClick={() => handleApply(d.value)}
-          >
-            {d.label}
-          </Button>
-        ))}
-        <div className="flex items-center gap-1.5">
-          <Input
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            placeholder="Custom…"
-            className="h-7 w-24 text-xs"
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 px-3 text-xs"
-            disabled={!inputValue || inputValue === customDelimiter}
-            onClick={() => handleApply(inputValue)}
-          >
-            Apply
-          </Button>
-        </div>
-      </div>
+    <div className="flex items-center gap-2">
+      <span className="text-xs text-muted-foreground whitespace-nowrap">
+        {isOverridden ? "Override:" : "Override delimiter:"}
+      </span>
+      {COMMON_DELIMITERS.map((d) => (
+        <Button
+          key={d.value}
+          variant={customDelimiter === d.value ? "default" : "ghost"}
+          size="sm"
+          className="h-6 px-2 text-xs"
+          onClick={() => handleApply(d.value)}
+        >
+          {d.label}
+        </Button>
+      ))}
+      <Input
+        value={inputValue}
+        onChange={(e) => setInputValue(e.target.value)}
+        placeholder="Other…"
+        className="h-6 w-16 text-xs px-2 bg-secondary/50"
+      />
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-6 px-2 text-xs"
+        disabled={!inputValue || inputValue === customDelimiter}
+        onClick={() => handleApply(inputValue)}
+      >
+        Apply
+      </Button>
+      {isOverridden && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleReset}
+          className="h-6 px-1.5 text-xs gap-1 text-muted-foreground"
+        >
+          <RotateCcw className="h-3 w-3" />
+        </Button>
+      )}
     </div>
   );
 }
