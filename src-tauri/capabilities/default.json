@@ -13,7 +13,6 @@
     },
     "fs:allow-read-text-file",
     "fs:allow-write-file",
-    "dialog:allow-save",
-    "process:default"
+    "dialog:allow-save"
   ]
 }

@@ -54,25 +54,14 @@ fn main() {
         })
         .collect();
 
-    let hide_window = !paths.is_empty();
-
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_process::init())
         .manage(LaunchState { paths })
         .invoke_handler(tauri::generate_handler![
             get_launch_paths,
             save_excel_workbook
         ])
-        .setup(move |app| {
-            if hide_window {
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.hide();
-                }
-            }
-            Ok(())
-        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

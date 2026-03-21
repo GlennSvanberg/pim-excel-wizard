@@ -1,12 +1,21 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Download, ShieldCheck, FileSpreadsheet, MonitorDown } from "lucide-react";
+import {
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  MonitorDown,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import Dropzone from "@/components/Dropzone";
 import FileStats from "@/components/FileStats";
 import PreviewTable from "@/components/PreviewTable";
 import DelimiterOverride from "@/components/DelimiterOverride";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import type { DesktopLaunchBootstrap } from "@/desktop/launch-bootstrap";
 import { parseCSV, type ParseResult } from "@/lib/csv-parser";
 import { downloadExcelInBrowser } from "@/lib/excel-generator";
 
@@ -24,13 +33,26 @@ const reveal = {
   },
 };
 
-export default function Index() {
-  const [file, setFile] = useState<File | null>(null);
-  const [data, setData] = useState<ParseResult | null>(null);
+type IndexProps = {
+  desktopLaunch?: DesktopLaunchBootstrap;
+};
+
+export default function Index({ desktopLaunch }: IndexProps) {
+  const [file, setFile] = useState<File | null>(() =>
+    desktopLaunch?.status === "ok" ? desktopLaunch.previewFile : null,
+  );
+  const [data, setData] = useState<ParseResult | null>(() =>
+    desktopLaunch?.status === "ok" ? desktopLaunch.data : null,
+  );
   const [parsing, setParsing] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    desktopLaunch?.status === "error" ? desktopLaunch.message : null,
+  );
+  const [launchBannerOpen, setLaunchBannerOpen] = useState(
+    () => desktopLaunch?.status === "ok" && desktopLaunch.savedPaths.length > 0,
+  );
   const [autoDetectEnabled, setAutoDetectEnabled] = useState(true);
   const [customDelimiter, setCustomDelimiter] = useState<string>("");
   const [isDraggingGlobal, setIsDraggingGlobal] = useState(false);
@@ -94,6 +116,7 @@ export default function Index() {
         clearTimeout(delimiterDebounceRef.current);
         delimiterDebounceRef.current = null;
       }
+      setLaunchBannerOpen(false);
       setFile(f);
       setAutoDetectEnabled(true);
       setCustomDelimiter("");
@@ -207,24 +230,28 @@ export default function Index() {
               Csv to Excel
             </h1>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
-            {showDesktopDownload && (
-              <Button variant="outline" size="sm" className="h-8 gap-1.5" asChild>
-                <a
-                  href={desktopDownloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <MonitorDown className="h-3.5 w-3.5" />
-                  Desktop app
-                </a>
-              </Button>
-            )}
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-              {isTauri ? "Runs entirely on your device" : "Data never leaves your browser"}
-            </p>
-          </div>
+          {(showDesktopDownload || !isTauri) && (
+            <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+              {showDesktopDownload && (
+                <Button variant="outline" size="sm" className="h-8 gap-1.5" asChild>
+                  <a
+                    href={desktopDownloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <MonitorDown className="h-3.5 w-3.5" />
+                    Desktop app
+                  </a>
+                </Button>
+              )}
+              {!isTauri && (
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                  Data never leaves your browser
+                </p>
+              )}
+            </div>
+          )}
         </motion.header>
 
         {/* Full-page dropzone */}
@@ -243,7 +270,9 @@ export default function Index() {
         </motion.div>
 
         {error && (
-          <p className="px-6 py-3 text-center text-sm text-destructive">{error}</p>
+          <p className="px-6 py-3 text-center text-sm text-destructive whitespace-pre-wrap">
+            {error}
+          </p>
         )}
       </div>
     );
@@ -291,10 +320,12 @@ export default function Index() {
               <h1 className="text-sm font-semibold tracking-tight text-foreground truncate">
                 {file?.name || "Csv to Excel"}
               </h1>
-              <p className="text-xs text-muted-foreground flex items-center gap-1">
-                <ShieldCheck className="h-3 w-3 shrink-0" />
-                {isTauri ? "Local app — no upload" : "Client-side only"}
-              </p>
+              {!isTauri && (
+                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                  <ShieldCheck className="h-3 w-3 shrink-0" />
+                  Client-side only
+                </p>
+              )}
             </div>
           </div>
 
@@ -355,8 +386,51 @@ export default function Index() {
         </motion.div>
       </motion.div>
 
+      {launchBannerOpen && desktopLaunch?.status === "ok" && (
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={reveal}
+          className="shrink-0 px-6 pt-3"
+        >
+          <Alert className="relative border-primary/30 bg-primary/5 pr-12">
+            <CheckCircle2 className="h-4 w-4 text-primary" />
+            <AlertTitle>Excel saved</AlertTitle>
+            <AlertDescription>
+              <p className="mb-2 text-foreground/90">
+                Your CSV was converted and saved next to the original file:
+              </p>
+              <ul className="list-none space-y-1 font-mono text-xs break-all text-foreground/80">
+                {desktopLaunch.savedPaths.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+              {desktopLaunch.failureMessages.length > 0 && (
+                <p className="mt-3 text-sm text-destructive whitespace-pre-wrap">
+                  Some files could not be converted:
+                  {"\n"}
+                  {desktopLaunch.failureMessages.join("\n")}
+                </p>
+              )}
+            </AlertDescription>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="absolute right-2 top-2 h-8 w-8 text-muted-foreground hover:text-foreground"
+              onClick={() => setLaunchBannerOpen(false)}
+              aria-label="Dismiss"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </Alert>
+        </motion.div>
+      )}
+
       {error && (
-        <p className="px-6 py-2 text-center text-sm text-destructive">{error}</p>
+        <p className="px-6 py-2 text-center text-sm text-destructive whitespace-pre-wrap">
+          {error}
+        </p>
       )}
 
       {parsing && (
