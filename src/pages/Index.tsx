@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Download, ShieldCheck, FileSpreadsheet } from "lucide-react";
 import Dropzone from "@/components/Dropzone";
@@ -27,9 +27,18 @@ export default function Index() {
   const [generating, setGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [autoDetectEnabled, setAutoDetectEnabled] = useState(true);
   const [customDelimiter, setCustomDelimiter] = useState<string>("");
   const [isDraggingGlobal, setIsDraggingGlobal] = useState(false);
   const dragCounter = useRef(0);
+  const parseGenerationRef = useRef(0);
+  const delimiterDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (delimiterDebounceRef.current) clearTimeout(delimiterDebounceRef.current);
+    };
+  }, []);
 
   const handleGlobalDragEnter = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -47,23 +56,37 @@ export default function Index() {
     e.preventDefault();
   }, []);
 
-  const doParse = useCallback(async (f: File, delimiter?: string) => {
-    setData(null);
+  const doParse = useCallback(async (f: File, delimiter?: string, preserveView = false) => {
+    const gen = ++parseGenerationRef.current;
+    let showedParsing = false;
+    if (!preserveView) {
+      setData(null);
+      setParsing(true);
+      showedParsing = true;
+    }
     setError(null);
-    setParsing(true);
     try {
       const result = await parseCSV(f, delimiter || undefined);
+      if (gen !== parseGenerationRef.current) return;
       setData(result);
     } catch {
+      if (gen !== parseGenerationRef.current) return;
       setError("Failed to parse file. Please check the format and try again.");
     } finally {
-      setParsing(false);
+      if (showedParsing && gen === parseGenerationRef.current) {
+        setParsing(false);
+      }
     }
   }, []);
 
   const handleFile = useCallback(
     async (f: File) => {
+      if (delimiterDebounceRef.current) {
+        clearTimeout(delimiterDebounceRef.current);
+        delimiterDebounceRef.current = null;
+      }
       setFile(f);
+      setAutoDetectEnabled(true);
       setCustomDelimiter("");
       await doParse(f);
     },
@@ -81,14 +104,48 @@ export default function Index() {
     [handleFile]
   );
 
-  const handleDelimiterChange = useCallback(
-    async (delimiter: string) => {
-      setCustomDelimiter(delimiter);
-      if (file) {
-        await doParse(file, delimiter);
+  const handleAutoDetectChange = useCallback(
+    (enabled: boolean) => {
+      if (!file) return;
+      if (delimiterDebounceRef.current) {
+        clearTimeout(delimiterDebounceRef.current);
+        delimiterDebounceRef.current = null;
+      }
+      setAutoDetectEnabled(enabled);
+      if (enabled) {
+        setCustomDelimiter("");
+        void doParse(file, undefined, true);
+      } else {
+        const seed = data?.delimiter ?? "";
+        setCustomDelimiter(seed);
       }
     },
-    [file, doParse]
+    [file, doParse, data]
+  );
+
+  const handleManualDelimiterChange = useCallback(
+    (delimiter: string) => {
+      setCustomDelimiter(delimiter);
+      if (!file || autoDetectEnabled) return;
+
+      if (delimiterDebounceRef.current) {
+        clearTimeout(delimiterDebounceRef.current);
+        delimiterDebounceRef.current = null;
+      }
+
+      if (delimiter === "") {
+        return;
+      }
+
+      if (data && delimiter === data.delimiter) {
+        return;
+      }
+
+      delimiterDebounceRef.current = setTimeout(() => {
+        void doParse(file, delimiter, true);
+      }, 300);
+    },
+    [file, doParse, data, autoDetectEnabled]
   );
 
   const handleDownload = useCallback(async () => {
@@ -222,18 +279,15 @@ export default function Index() {
         {/* Row 2: Stats + delimiter */}
         <motion.div
           variants={reveal}
-          className="flex items-center gap-4 px-6 py-2.5 bg-secondary/30"
+          className="flex flex-nowrap items-center justify-between gap-x-6 overflow-x-auto px-6 py-2 bg-secondary/30"
         >
-          <FileStats
-            rowCount={data!.rowCount}
-            columnCount={data!.headers.length}
-            delimiter={data!.delimiter}
-          />
-          <div className="h-6 w-px bg-border" />
+          <FileStats rowCount={data!.rowCount} columnCount={data!.headers.length} />
           <DelimiterOverride
+            autoDetectEnabled={autoDetectEnabled}
             detectedDelimiter={data!.delimiter}
             customDelimiter={customDelimiter}
-            onDelimiterChange={handleDelimiterChange}
+            onAutoDetectChange={handleAutoDetectChange}
+            onManualDelimiterChange={handleManualDelimiterChange}
           />
         </motion.div>
       </motion.div>

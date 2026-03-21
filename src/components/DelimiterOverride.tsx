@@ -1,82 +1,84 @@
-import { useState } from "react";
+import { useRef } from "react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { RotateCcw } from "lucide-react";
 
 interface DelimiterOverrideProps {
+  autoDetectEnabled: boolean;
   detectedDelimiter: string;
   customDelimiter: string;
-  onDelimiterChange: (delimiter: string) => void;
+  onAutoDetectChange: (enabled: boolean) => void;
+  onManualDelimiterChange: (delimiter: string) => void;
 }
 
-const COMMON_DELIMITERS = [
-  { label: "§", value: "§" },
-  { label: "|", value: "|" },
-  { label: ";", value: ";" },
-  { label: "Tab", value: "\t" },
-];
+function toInputDisplay(d: string): string {
+  if (d === "\t") return "\\t";
+  return d;
+}
+
+function fromInputDisplay(s: string): string {
+  if (s === "\\t") return "\t";
+  return s;
+}
 
 export default function DelimiterOverride({
+  autoDetectEnabled,
   detectedDelimiter,
   customDelimiter,
-  onDelimiterChange,
+  onManualDelimiterChange,
+  onAutoDetectChange,
 }: DelimiterOverrideProps) {
-  const [inputValue, setInputValue] = useState(customDelimiter);
-  const isOverridden = customDelimiter !== "";
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const handleApply = (value: string) => {
-    if (value && value !== detectedDelimiter) {
-      setInputValue(value);
-      onDelimiterChange(value);
-    }
-  };
+  const inputValue = autoDetectEnabled
+    ? toInputDisplay(detectedDelimiter)
+    : toInputDisplay(customDelimiter);
 
-  const handleReset = () => {
-    setInputValue("");
-    onDelimiterChange("");
+  const focusAndSelectInput = () => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.focus();
+    el.select();
   };
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-xs text-muted-foreground whitespace-nowrap">
-        {isOverridden ? "Override:" : "Override delimiter:"}
-      </span>
-      {COMMON_DELIMITERS.map((d) => (
-        <Button
-          key={d.value}
-          variant={customDelimiter === d.value ? "default" : "ghost"}
-          size="sm"
-          className="h-6 px-2 text-xs"
-          onClick={() => handleApply(d.value)}
-        >
-          {d.label}
-        </Button>
-      ))}
-      <Input
-        value={inputValue}
-        onChange={(e) => setInputValue(e.target.value)}
-        placeholder="Other…"
-        className="h-6 w-16 text-xs px-2 bg-secondary/50"
-      />
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-6 px-2 text-xs"
-        disabled={!inputValue || inputValue === customDelimiter}
-        onClick={() => handleApply(inputValue)}
-      >
-        Apply
-      </Button>
-      {isOverridden && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleReset}
-          className="h-6 px-1.5 text-xs gap-1 text-muted-foreground"
-        >
-          <RotateCcw className="h-3 w-3" />
-        </Button>
-      )}
+    <div className="flex items-center gap-3 flex-nowrap shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
+        <Switch
+          id="csv-delim-auto"
+          className="scale-90"
+          checked={autoDetectEnabled}
+          onCheckedChange={(on) => {
+            onAutoDetectChange(on);
+            if (!on) {
+              requestAnimationFrame(() => {
+                requestAnimationFrame(focusAndSelectInput);
+              });
+            }
+          }}
+        />
+        <Label htmlFor="csv-delim-auto" className="text-xs font-normal text-muted-foreground cursor-pointer">
+          Auto-detect
+        </Label>
+      </div>
+      <div className="flex items-center gap-2 w-[11rem] shrink-0">
+        <span className="text-xs text-muted-foreground shrink-0">Delimiter</span>
+        <Input
+          ref={inputRef}
+          value={inputValue}
+          onChange={(e) => {
+            if (autoDetectEnabled) return;
+            onManualDelimiterChange(fromInputDisplay(e.target.value));
+          }}
+          disabled={autoDetectEnabled}
+          className="h-8 min-w-0 flex-1 font-mono text-xs bg-secondary/50 border-0 shadow-none focus-visible:ring-1 disabled:opacity-60"
+          placeholder="e.g. , ; |"
+          title="Use \\t for tab"
+          spellCheck={false}
+          autoComplete="off"
+          aria-label="Custom CSV delimiter"
+        />
+      </div>
     </div>
   );
 }
