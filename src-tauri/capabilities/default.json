@@ -12,6 +12,7 @@
       "allow": [{ "path": "**" }]
     },
     "fs:allow-read-text-file",
+    "fs:allow-read-file",
     "fs:allow-write-file",
     "dialog:allow-save"
   ]

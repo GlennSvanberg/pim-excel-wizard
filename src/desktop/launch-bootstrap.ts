@@ -1,8 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { basename, dirname, join } from "@tauri-apps/api/path";
-import { readTextFile, writeFile } from "@tauri-apps/plugin-fs";
+import { readFile, writeFile } from "@tauri-apps/plugin-fs";
 import { buildExcelBuffer } from "@/lib/excel-generator";
 import { parseCSV, type ParseResult } from "@/lib/csv-parser";
+import { decodeCsvFileBytes } from "@/lib/decode-csv-text";
 
 export type DesktopLaunchBootstrap =
   | { status: "skipped" }
@@ -39,7 +40,8 @@ export async function runDesktopLaunchBootstrap(): Promise<DesktopLaunchBootstra
 
   for (const inputPath of paths) {
     try {
-      const text = await readTextFile(inputPath);
+      const bytes = await readFile(inputPath);
+      const text = decodeCsvFileBytes(bytes);
       const name = await basename(inputPath);
       const file = new File([text], name, { type: "text/csv" });
       const data = await parseCSV(file);

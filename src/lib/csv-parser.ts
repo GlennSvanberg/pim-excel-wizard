@@ -1,4 +1,5 @@
 import Papa from "papaparse";
+import { decodeCsvFileBytes } from "./decode-csv-text";
 
 export interface ParseResult {
   headers: string[];
@@ -79,6 +80,7 @@ export async function parseCSV(
   file: File,
   customDelimiter?: string
 ): Promise<ParseResult> {
-  const fullText = await file.text();
+  const buf = await file.arrayBuffer();
+  const fullText = decodeCsvFileBytes(new Uint8Array(buf));
   return parseCSVText(fullText, customDelimiter);
 }

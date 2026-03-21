@@ -1,6 +1,6 @@
 [package]
 name = "csv-to-excel"
-version = "0.1.3"
+version = "0.1.4"
 description = "Convert CSV to Excel locally"
 authors = ["csv-to-excel"]
 edition = "2021"
