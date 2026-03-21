@@ -28,6 +28,32 @@ export default function Index() {
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [customDelimiter, setCustomDelimiter] = useState<string>("");
+  const [isDraggingGlobal, setIsDraggingGlobal] = useState(false);
+  const dragCounter = useRef(0);
+
+  const handleGlobalDragEnter = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    dragCounter.current++;
+    if (dragCounter.current === 1) setIsDraggingGlobal(true);
+  }, []);
+
+  const handleGlobalDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    dragCounter.current--;
+    if (dragCounter.current === 0) setIsDraggingGlobal(false);
+  }, []);
+
+  const handleGlobalDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      dragCounter.current = 0;
+      setIsDraggingGlobal(false);
+      const f = e.dataTransfer.files[0];
+      if (f) handleFile(f);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   const doParse = useCallback(async (f: File, delimiter?: string) => {
     setData(null);
