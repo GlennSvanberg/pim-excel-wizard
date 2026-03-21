@@ -1,0 +1,4 @@
+id	name	region	score
+1	North Hub	NA	98
+2	East Point	EU	87
+3	South Base	APAC	91

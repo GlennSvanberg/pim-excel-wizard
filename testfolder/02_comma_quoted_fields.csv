@@ -1,0 +1,4 @@
+product,tagline,notes
+P1,"Fast, reliable, cheap","Contains commas, and ""quotes"" inside the field"
+P2,"One line","Multi-line style is still one row in this sample"
+P3,Plain,No quotes needed here

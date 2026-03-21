@@ -1,0 +1,16 @@
+Sample CSV/TXT files for manual UI testing (drop or browse in the app).
+
+01_comma_minimal.csv       — Tiny comma file; default Papa detection.
+02_comma_quoted_fields.csv — Commas inside quoted cells; RFC-style escaping.
+03_semicolon_european.csv  — Semicolon delimiter (common EU Excel export).
+04_tab_delimited.txt       — Tab-separated; .txt is accepted by the file picker.
+05_pipe_delimited.csv      — Pipe |; app pre-sniffs for consistent | lines.
+06_section_delimited.csv   — § delimiter; same sniff path as pipe.
+07_many_columns_wide.csv   — 24 columns, short rows (wide grid / horizontal scroll).
+08_many_rows_medium.csv    — ~120 data rows (medium length / preview scroll).
+09_long_cell_text.csv      — Very long values in a few columns.
+10_utf8_special_chars.csv  — Accents, symbols, emoji (UTF-8 encoding).
+11_sparse_empty_cells.csv  — Intentional blanks and trailing empty columns.
+12_caret_delimited.csv     — Caret ^ delimiter; type ^ in “Other…” and click Apply.
+
+Tip: Use “Override delimiter” if auto-detection disagrees with a file.

@@ -120,7 +120,7 @@ export default function Index() {
               <FileSpreadsheet className="h-4 w-4 text-primary" />
             </div>
             <h1 className="text-base font-semibold tracking-tight text-foreground">
-              CSV to Excel
+              Csv to Excel
             </h1>
           </div>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -186,7 +186,7 @@ export default function Index() {
             </div>
             <div className="min-w-0">
               <h1 className="text-sm font-semibold tracking-tight text-foreground truncate">
-                {file?.name || "CSV to Excel"}
+                {file?.name || "Csv to Excel"}
               </h1>
               <p className="text-xs text-muted-foreground flex items-center gap-1">
                 <ShieldCheck className="h-3 w-3 shrink-0" />
