@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod drop_launch_mode;
+
 use base64::{engine::general_purpose::STANDARD, Engine};
 use std::path::Path;
 use tauri::Manager;
@@ -13,6 +15,11 @@ struct LaunchState {
 #[tauri::command]
 fn get_launch_paths(state: tauri::State<LaunchState>) -> Vec<String> {
     state.paths.clone()
+}
+
+#[tauri::command]
+fn get_drop_launch_mode() -> String {
+    drop_launch_mode::read_from_registry()
 }
 
 /// Save workbook via native dialog + disk write (avoids WebView → plugin-fs binary IPC edge cases).
@@ -64,6 +71,7 @@ fn main() {
         .manage(LaunchState { paths })
         .invoke_handler(tauri::generate_handler![
             get_launch_paths,
+            get_drop_launch_mode,
             save_excel_workbook
         ])
         .run(tauri::generate_context!())

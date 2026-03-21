@@ -1,6 +1,6 @@
 [package]
 name = "csv-to-excel"
-version = "0.1.5"
+version = "0.1.6"
 description = "Convert CSV to Excel locally"
 authors = ["csv-to-excel"]
 edition = "2021"
@@ -14,6 +14,9 @@ tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-opener = "2"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
 
 [features]
 default = ["custom-protocol"]

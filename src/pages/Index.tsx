@@ -51,9 +51,14 @@ export default function Index({ desktopLaunch }: IndexProps) {
   const [error, setError] = useState<string | null>(() =>
     desktopLaunch?.status === "error" ? desktopLaunch.message : null,
   );
-  const [launchBannerOpen, setLaunchBannerOpen] = useState(
-    () => desktopLaunch?.status === "ok" && desktopLaunch.savedPaths.length > 0,
-  );
+  const [launchBannerOpen, setLaunchBannerOpen] = useState(() => {
+    if (desktopLaunch?.status !== "ok") return false;
+    return (
+      desktopLaunch.savedPaths.length > 0 ||
+      desktopLaunch.failureMessages.length > 0 ||
+      (desktopLaunch.extraDroppedFiles ?? 0) > 0
+    );
+  });
   const [autoDetectEnabled, setAutoDetectEnabled] = useState(true);
   const [customDelimiter, setCustomDelimiter] = useState<string>("");
   const [isDraggingGlobal, setIsDraggingGlobal] = useState(false);
@@ -396,19 +401,38 @@ export default function Index({ desktopLaunch }: IndexProps) {
         >
           <Alert className="relative border-primary/30 bg-primary/5 pr-12">
             <CheckCircle2 className="h-4 w-4 text-primary" />
-            <AlertTitle>Excel saved</AlertTitle>
+            <AlertTitle>
+              {desktopLaunch.savedPaths.length > 0 ? "Excel saved" : "Opened from shortcut"}
+            </AlertTitle>
             <AlertDescription>
-              <p className="mb-2 text-foreground/90">
-                Your CSV was converted and saved next to the original file:
-              </p>
-              <ul className="list-none space-y-1 font-mono text-xs break-all text-foreground/80">
-                {desktopLaunch.savedPaths.map((p) => (
-                  <li key={p}>{p}</li>
-                ))}
-              </ul>
+              {desktopLaunch.savedPaths.length > 0 ? (
+                <>
+                  <p className="mb-2 text-foreground/90">
+                    Your CSV was converted and saved next to the original file:
+                  </p>
+                  <ul className="list-none space-y-1 font-mono text-xs break-all text-foreground/80">
+                    {desktopLaunch.savedPaths.map((p) => (
+                      <li key={p}>{p}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <>
+                  {(desktopLaunch.extraDroppedFiles ?? 0) > 0 && (
+                    <p className="mb-2 text-foreground/90">
+                      Multiple files were provided; showing the first one that loaded successfully.{" "}
+                      {desktopLaunch.extraDroppedFiles} other file
+                      {desktopLaunch.extraDroppedFiles === 1 ? "" : "s"} were not opened in the
+                      converter.
+                    </p>
+                  )}
+                </>
+              )}
               {desktopLaunch.failureMessages.length > 0 && (
                 <p className="mt-3 text-sm text-destructive whitespace-pre-wrap">
-                  Some files could not be converted:
+                  {desktopLaunch.savedPaths.length > 0
+                    ? "Some files could not be converted:"
+                    : "Details:"}
                   {"\n"}
                   {desktopLaunch.failureMessages.join("\n")}
                 </p>

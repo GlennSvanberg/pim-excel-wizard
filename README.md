@@ -82,7 +82,12 @@ npm run tauri build
 
    (filename includes product name and version.)
 
-That installer is what users run; it is **not** a single file you copy without running—it's a normal Windows setup. After install, shortcuts point to the real executable. Launching that executable **with file path arguments** (e.g. drag a `.csv` onto the shortcut) **converts and saves** `.xlsx` beside each CSV, then **opens those workbooks** with the OS default app when all conversions succeed; otherwise the **UI** opens with preview and a banner.
+That installer is what users run; it is **not** a single file you copy without running—it's a normal Windows setup. After install, shortcuts point to the real executable.
+
+During setup, a **Shortcut behavior** page asks what should happen when you launch the app **with file path arguments** (e.g. drag a `.csv` onto the shortcut or **Open with**):
+
+- **Convert and open in Excel** (default): writes `.xlsx` beside each CSV and opens those workbooks with the OS default app when every conversion succeeds, then exits; if anything fails, the **UI** opens with preview and a banner.
+- **Open the converter**: opens the app with a preview of the first file that loads successfully (no automatic save or open in Excel). Silent or passive installs default to **Convert and open in Excel**.
 
 ---
 
@@ -133,6 +138,7 @@ Then watch **Actions** on GitHub until the run is green.
 | `src/lib/excel-generator.ts` | Grid data → `.xlsx` buffer / browser download |
 | `src/desktop/launch-bootstrap.ts` | Tauri-only: argv paths → convert → write `.xlsx` beside CSV → open in default app and exit on full success; otherwise hydrate UI + banner |
 | `src-tauri/` | Tauri Rust project, icons, `tauri.conf.json`, capabilities |
+| `src-tauri/windows/installer.nsi` | Vendored NSIS template (Tauri upstream + custom **Shortcut behavior** wizard page); diff against upstream when upgrading the CLI |
 | `public/` | Static assets, PWA icons, favicon |
 | `.github/workflows/` | Desktop release workflow |
 
