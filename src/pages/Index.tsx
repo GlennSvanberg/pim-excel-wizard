@@ -76,7 +76,7 @@ export default function Index() {
   }, [data]);
 
   /* ── Empty state: full-page dropzone ── */
-  if (!data && !parsing) {
+  if (!data) {
     return (
       <div className="flex h-screen flex-col">
         {/* Compact header */}
