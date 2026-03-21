@@ -17,6 +17,7 @@ export default function Dropzone({ onFile, currentFile, fullPage, compact }: Dro
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
+      e.stopPropagation();
       setIsDragging(false);
       const file = e.dataTransfer.files[0];
       if (file) onFile(file);
@@ -24,13 +25,33 @@ export default function Dropzone({ onFile, currentFile, fullPage, compact }: Dro
     [onFile]
   );
 
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  }, []);
+
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
-      if (file) onFile(file);
+      if (file) {
+        onFile(file);
+        // Reset so re-uploading same file works
+        e.target.value = "";
+      }
     },
     [onFile]
   );
+
+  const handleClick = useCallback(() => {
+    inputRef.current?.click();
+  }, []);
 
   const formatSize = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`;
@@ -38,60 +59,52 @@ export default function Dropzone({ onFile, currentFile, fullPage, compact }: Dro
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
+  const fileInput = (
+    <input
+      ref={inputRef}
+      type="file"
+      accept=".csv,.txt"
+      className="hidden"
+      onChange={handleChange}
+    />
+  );
+
   /* ── Compact: just a replace button ── */
   if (compact) {
     return (
-      <>
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".csv,.txt"
-          className="hidden"
-          onChange={handleChange}
-        />
+      <div className="inline-flex">
+        {fileInput}
         <Button
           variant="outline"
           size="sm"
-          onClick={() => inputRef.current?.click()}
+          onClick={handleClick}
           className="gap-1.5 text-xs"
         >
           <RefreshCw className="h-3 w-3" />
           Replace file
         </Button>
-      </>
+      </div>
     );
   }
 
   /* ── Full-page dropzone ── */
   return (
-    <motion.div
-      onDragOver={(e) => {
-        e.preventDefault();
-        setIsDragging(true);
-      }}
-      onDragLeave={() => setIsDragging(false)}
+    <div
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      onClick={() => inputRef.current?.click()}
+      onClick={handleClick}
       className={`relative flex cursor-pointer flex-col items-center justify-center gap-5 text-center transition-colors
         ${fullPage ? "h-full" : "rounded-xl border-2 border-dashed px-8 py-16"}
-        ${isDragging ? "bg-primary/5" : "hover:bg-secondary/30"}
+        ${isDragging ? "bg-primary/5 ring-2 ring-primary/30 ring-inset" : "hover:bg-secondary/30"}
       `}
     >
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".csv,.txt"
-        className="hidden"
-        onChange={handleChange}
-      />
+      {fileInput}
 
-      {/* Animated ring */}
+      {/* Animated icon */}
       <motion.div
         animate={{
           scale: isDragging ? 1.1 : 1,
-          boxShadow: isDragging
-            ? "0 0 0 3px hsl(217 91% 60% / 0.3)"
-            : "0 0 0 0px hsl(217 91% 60% / 0)",
         }}
         transition={{ duration: 0.25 }}
         className="flex h-20 w-20 items-center justify-center rounded-2xl bg-secondary/60 border border-border/50"
@@ -130,6 +143,6 @@ export default function Dropzone({ onFile, currentFile, fullPage, compact }: Dro
           </div>
         </div>
       )}
-    </motion.div>
+    </div>
   );
 }
