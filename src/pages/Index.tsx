@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Download, ShieldCheck } from "lucide-react";
+import { Download, ShieldCheck, FileSpreadsheet, Upload } from "lucide-react";
 import Dropzone from "@/components/Dropzone";
 import FileStats from "@/components/FileStats";
 import PreviewTable from "@/components/PreviewTable";
@@ -11,8 +11,13 @@ import { parseCSV, type ParseResult } from "@/lib/csv-parser";
 import { generateExcel } from "@/lib/excel-generator";
 
 const reveal = {
-  hidden: { opacity: 0, y: 16, filter: "blur(4px)" },
-  visible: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] } },
+  hidden: { opacity: 0, y: 12, filter: "blur(4px)" },
+  visible: {
+    opacity: 1,
+    y: 0,
+    filter: "blur(0px)",
+    transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] },
+  },
 };
 
 export default function Index() {
@@ -38,18 +43,24 @@ export default function Index() {
     }
   }, []);
 
-  const handleFile = useCallback(async (f: File) => {
-    setFile(f);
-    setCustomDelimiter("");
-    await doParse(f);
-  }, [doParse]);
+  const handleFile = useCallback(
+    async (f: File) => {
+      setFile(f);
+      setCustomDelimiter("");
+      await doParse(f);
+    },
+    [doParse]
+  );
 
-  const handleDelimiterChange = useCallback(async (delimiter: string) => {
-    setCustomDelimiter(delimiter);
-    if (file) {
-      await doParse(file, delimiter);
-    }
-  }, [file, doParse]);
+  const handleDelimiterChange = useCallback(
+    async (delimiter: string) => {
+      setCustomDelimiter(delimiter);
+      if (file) {
+        await doParse(file, delimiter);
+      }
+    },
+    [file, doParse]
+  );
 
   const handleDownload = useCallback(async () => {
     if (!data) return;
@@ -64,89 +75,142 @@ export default function Index() {
     }
   }, [data]);
 
+  /* ── Empty state: full-page dropzone ── */
+  if (!data && !parsing) {
+    return (
+      <div className="flex h-screen flex-col">
+        {/* Compact header */}
+        <motion.header
+          initial="hidden"
+          animate="visible"
+          variants={reveal}
+          className="flex items-center justify-between border-b border-border/50 px-6 py-4"
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+              <FileSpreadsheet className="h-4 w-4 text-primary" />
+            </div>
+            <h1 className="text-base font-semibold tracking-tight text-foreground">
+              CSV to Excel
+            </h1>
+          </div>
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Data never leaves your browser
+          </p>
+        </motion.header>
+
+        {/* Full-page dropzone */}
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={reveal}
+          className="flex-1"
+        >
+          <Dropzone onFile={handleFile} currentFile={file} fullPage />
+        </motion.div>
+
+        {error && (
+          <p className="px-6 py-3 text-center text-sm text-destructive">{error}</p>
+        )}
+      </div>
+    );
+  }
+
+  /* ── Data loaded: toolbar + table layout ── */
   return (
-    <div className="mx-auto min-h-screen max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-      {/* Header */}
-      <motion.header
+    <div className="flex h-screen flex-col overflow-hidden">
+      {/* Top bar */}
+      <motion.div
         initial="hidden"
         animate="visible"
-        variants={reveal}
-        className="mb-10 space-y-2"
+        variants={{ visible: { transition: { staggerChildren: 0.06 } } }}
+        className="shrink-0 border-b border-border/50"
       >
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          CSV to Excel Transformer
-        </h1>
-        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <ShieldCheck className="h-4 w-4" />
-          Data never leaves your browser
-        </p>
-      </motion.header>
+        {/* Row 1: Header + download */}
+        <motion.div
+          variants={reveal}
+          className="flex items-center justify-between gap-4 px-6 py-3"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+              <FileSpreadsheet className="h-4 w-4 text-primary" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-sm font-semibold tracking-tight text-foreground truncate">
+                {file?.name || "CSV to Excel"}
+              </h1>
+              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                <ShieldCheck className="h-3 w-3 shrink-0" />
+                Client-side only
+              </p>
+            </div>
+          </div>
 
-      {/* Dropzone */}
-      <motion.div initial="hidden" animate="visible" variants={reveal}>
-        <Dropzone onFile={handleFile} currentFile={file} />
-      </motion.div>
-
-      {parsing && (
-        <p className="mt-4 text-center text-sm text-muted-foreground animate-pulse">
-          Parsing file…
-        </p>
-      )}
-
-      {error && (
-        <p className="mt-4 text-center text-sm text-destructive">{error}</p>
-      )}
-
-      <AnimatePresence>
-        {data && (
-          <motion.div
-            initial="hidden"
-            animate="visible"
-            variants={{ visible: { transition: { staggerChildren: 0.1 } } }}
-            className="mt-8 space-y-6"
-          >
-            {/* Stats + Delimiter Override */}
-            <motion.div variants={reveal} className="space-y-3">
-              <FileStats
-                rowCount={data.rowCount}
-                columnCount={data.headers.length}
-                delimiter={data.delimiter}
-              />
-              <DelimiterOverride
-                detectedDelimiter={data.delimiter}
-                customDelimiter={customDelimiter}
-                onDelimiterChange={handleDelimiterChange}
-              />
-            </motion.div>
-
-            {/* Preview */}
-            <motion.div variants={reveal}>
-              <PreviewTable headers={data.headers} rows={data.rows} />
-            </motion.div>
+          <div className="flex items-center gap-3">
+            {/* Replace file */}
+            <Dropzone onFile={handleFile} currentFile={file} compact />
 
             {/* Download */}
-            <motion.div variants={reveal} className="space-y-3">
-              {generating && (
-                <div className="space-y-1">
-                  <Progress value={progress} className="h-2" />
-                  <p className="text-xs text-muted-foreground text-center tabular-nums">
-                    Generating… {Math.round(progress)}%
-                  </p>
-                </div>
-              )}
+            {generating ? (
+              <div className="flex items-center gap-3 min-w-[200px]">
+                <Progress value={progress} className="h-2 flex-1" />
+                <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                  {Math.round(progress)}%
+                </span>
+              </div>
+            ) : (
               <Button
-                size="lg"
                 onClick={handleDownload}
-                disabled={generating}
-                className="w-full active:scale-[0.98] transition-transform"
+                className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground active:scale-[0.97] transition-all"
               >
-                <Download className="mr-2 h-4 w-4" />
-                {generating ? "Generating…" : "Download Excel"}
+                <Download className="h-4 w-4" />
+                Download .xlsx
               </Button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            )}
+          </div>
+        </motion.div>
+
+        {/* Row 2: Stats + delimiter */}
+        <motion.div
+          variants={reveal}
+          className="flex items-center gap-4 px-6 py-2.5 bg-secondary/30"
+        >
+          <FileStats
+            rowCount={data!.rowCount}
+            columnCount={data!.headers.length}
+            delimiter={data!.delimiter}
+          />
+          <div className="h-6 w-px bg-border" />
+          <DelimiterOverride
+            detectedDelimiter={data!.delimiter}
+            customDelimiter={customDelimiter}
+            onDelimiterChange={handleDelimiterChange}
+          />
+        </motion.div>
+      </motion.div>
+
+      {error && (
+        <p className="px-6 py-2 text-center text-sm text-destructive">{error}</p>
+      )}
+
+      {parsing && (
+        <p className="px-6 py-4 text-center text-sm text-muted-foreground animate-pulse">
+          Re-parsing file…
+        </p>
+      )}
+
+      {/* Table fills remaining space */}
+      {data && (
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={reveal}
+          className="flex-1 overflow-hidden"
+        >
+          <PreviewTable headers={data.headers} rows={data.rows} />
+        </motion.div>
+      )}
     </div>
   );
 }
