@@ -12,7 +12,7 @@ A small tool to turn **CSV** files into **Excel workbooks** (`.xlsx`). You get a
 |------|----------------|
 | **Web** | Open the site, drop or pick a CSV, tweak delimiter if needed, download `.xlsx`. Data stays in the browser. |
 | **Desktop (window)** | Install/run the Windows app: same flow as the web app, fully offline after install. |
-| **Desktop (open with path)** | Start the app with **one or more file paths** (e.g. drag a `.csv` onto a shortcut, or run `Csv to Excel.exe C:\path\file.csv`). Each file becomes **`basename.xlsx`** in the **same folder**. The **UI opens** with a preview and a **success banner** listing saved paths; you can change delimiter, download again, or close. |
+| **Desktop (open with path)** | Start the app with **one or more file paths** (e.g. drag a `.csv` onto a shortcut, or run `Csv to Excel.exe C:\path\file.csv`). Each file becomes **`basename.xlsx`** in the **same folder**. If **every** path converts successfully, each workbook opens in the **default app** for `.xlsx` (often Excel) and the converter **window closes**—no UI flash. If **any** path fails (or opening the file fails), the **normal UI** opens with preview and a banner (including errors). |
 | **“Desktop app” button (web only)** | If you set `VITE_DESKTOP_DOWNLOAD_URL`, the site shows a link to your **Windows installer**; that link is **hidden** inside the packaged desktop app. |
 
 ---
@@ -82,7 +82,7 @@ npm run tauri build
 
    (filename includes product name and version.)
 
-That installer is what users run; it is **not** a single file you copy without running—it's a normal Windows setup. After install, shortcuts point to the real executable. Launching that executable **with file path arguments** (e.g. drag a `.csv` onto the shortcut) **converts and saves** `.xlsx` beside each CSV and **opens the UI** with preview and a success banner.
+That installer is what users run; it is **not** a single file you copy without running—it's a normal Windows setup. After install, shortcuts point to the real executable. Launching that executable **with file path arguments** (e.g. drag a `.csv` onto the shortcut) **converts and saves** `.xlsx` beside each CSV, then **opens those workbooks** with the OS default app when all conversions succeed; otherwise the **UI** opens with preview and a banner.
 
 ---
 
@@ -131,7 +131,7 @@ Then watch **Actions** on GitHub until the run is green.
 | `src/` | React app (pages, components, styles) |
 | `src/lib/csv-parser.ts` | CSV → grid data (shared web + desktop) |
 | `src/lib/excel-generator.ts` | Grid data → `.xlsx` buffer / browser download |
-| `src/desktop/launch-bootstrap.ts` | Tauri-only: argv paths → convert → write `.xlsx` beside CSV → hydrate UI + success banner |
+| `src/desktop/launch-bootstrap.ts` | Tauri-only: argv paths → convert → write `.xlsx` beside CSV → open in default app and exit on full success; otherwise hydrate UI + banner |
 | `src-tauri/` | Tauri Rust project, icons, `tauri.conf.json`, capabilities |
 | `public/` | Static assets, PWA icons, favicon |
 | `.github/workflows/` | Desktop release workflow |

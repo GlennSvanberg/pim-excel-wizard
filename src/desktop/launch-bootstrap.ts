@@ -1,12 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
 import { basename, dirname, join } from "@tauri-apps/api/path";
 import { readFile, writeFile } from "@tauri-apps/plugin-fs";
+import { openPath } from "@tauri-apps/plugin-opener";
 import { buildExcelBuffer } from "@/lib/excel-generator";
 import { parseCSV, type ParseResult } from "@/lib/csv-parser";
 import { decodeCsvFileBytes } from "@/lib/decode-csv-text";
 
 export type DesktopLaunchBootstrap =
   | { status: "skipped" }
+  /** Full success: workbooks written and opened with the default app; UI exits immediately. */
+  | { status: "opened"; savedPaths: string[] }
   | {
       status: "ok";
       previewFile: File;
@@ -27,7 +30,9 @@ function formatErr(e: unknown): string {
 
 /**
  * When the app was started with file path args (e.g. Open With / drop on shortcut),
- * convert each CSV to .xlsx beside the source and return data for the UI.
+ * convert each CSV to .xlsx beside the source. If every file converts successfully,
+ * opens each workbook with the OS default app and returns `opened` (no converter UI).
+ * Partial failures keep the previous preview + banner behavior.
  */
 export async function runDesktopLaunchBootstrap(): Promise<DesktopLaunchBootstrap> {
   const paths = await invoke<string[]>("get_launch_paths");
@@ -63,6 +68,16 @@ export async function runDesktopLaunchBootstrap(): Promise<DesktopLaunchBootstra
   }
 
   if (previewFile && previewData) {
+    if (failureMessages.length === 0) {
+      try {
+        for (const p of savedPaths) {
+          await openPath(p);
+        }
+        return { status: "opened", savedPaths };
+      } catch (e) {
+        failureMessages.push(`Open in default app: ${formatErr(e)}`);
+      }
+    }
     return {
       status: "ok",
       previewFile,

@@ -1,3 +1,4 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
@@ -9,9 +10,12 @@ void (async () => {
   if (isTauriApp()) {
     const { runDesktopLaunchBootstrap } = await import("./desktop/launch-bootstrap");
     desktopLaunch = await runDesktopLaunchBootstrap();
+    if (desktopLaunch.status === "opened") {
+      await getCurrentWindow().close();
+      return;
+    }
   }
 
-  createRoot(document.getElementById("root")!).render(
-    <App desktopLaunch={desktopLaunch} />,
-  );
+  const root = document.getElementById("root")!;
+  createRoot(root).render(<App desktopLaunch={desktopLaunch} />);
 })();
