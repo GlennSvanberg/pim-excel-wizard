@@ -148,7 +148,26 @@ export default function Index() {
 
   /* ── Data loaded: toolbar + table layout ── */
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
+    <div
+      className="relative flex h-screen flex-col overflow-hidden"
+      onDragEnter={handleGlobalDragEnter}
+      onDragLeave={handleGlobalDragLeave}
+      onDragOver={handleGlobalDragOver}
+      onDrop={handleGlobalDrop}
+    >
+      {/* Drag overlay */}
+      <AnimatePresence>
+        {isDraggingGlobal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm border-2 border-dashed border-primary/50 rounded-lg"
+          >
+            <p className="text-lg font-medium text-primary">Drop file to replace</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {/* Top bar */}
       <motion.div
         initial="hidden"
