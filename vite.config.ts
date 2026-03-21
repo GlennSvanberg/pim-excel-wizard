@@ -24,7 +24,9 @@ export default defineConfig({
       ignored: ["**/src-tauri/**"],
     },
   },
-  envPrefix: ["VITE_", "TAURI_ENV_*"],
+  // `TAURI_ENV_*` is not a glob — Vite matches string prefix only, so use `TAURI_ENV_` to expose
+  // import.meta.env.TAURI_ENV_PLATFORM during `tauri build` / `tauri dev`.
+  envPrefix: ["VITE_", "TAURI_ENV_"],
   plugins: [react()],
   resolve: {
     alias: {

@@ -18,8 +18,9 @@ import { Progress } from "@/components/ui/progress";
 import type { DesktopLaunchBootstrap } from "@/desktop/launch-bootstrap";
 import { parseCSV, type ParseResult } from "@/lib/csv-parser";
 import { downloadExcelInBrowser } from "@/lib/excel-generator";
+import { isTauriApp } from "@/lib/is-tauri";
 
-const isTauri = !!import.meta.env.TAURI_ENV_PLATFORM;
+const isTauri = isTauriApp();
 const desktopDownloadUrl = import.meta.env.VITE_DESKTOP_DOWNLOAD_URL;
 const showDesktopDownload = !isTauri && !!desktopDownloadUrl;
 

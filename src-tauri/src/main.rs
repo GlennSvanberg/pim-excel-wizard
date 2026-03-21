@@ -45,13 +45,16 @@ async fn save_excel_workbook(
     Ok(())
 }
 
+fn normalize_arg(arg: &str) -> String {
+    arg.trim().trim_matches('"').to_string()
+}
+
 fn main() {
     let paths: Vec<String> = std::env::args()
         .skip(1)
-        .filter(|p| {
-            let path = Path::new(p);
-            path.is_file()
-        })
+        .map(|s| normalize_arg(&s))
+        .filter(|s| !s.is_empty() && !s.starts_with('-'))
+        .filter(|p| Path::new(p).is_file())
         .collect();
 
     tauri::Builder::default()
