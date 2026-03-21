@@ -23,14 +23,14 @@ export default function PreviewTable({ headers, rows }: PreviewTableProps) {
         </p>
       </div>
       <div className="flex-1 overflow-auto px-6 pb-4">
-        <div className="rounded-lg border border-border/50 overflow-hidden">
-          <Table>
+        <div className="rounded-lg border border-border/50 overflow-hidden inline-block min-w-0 max-w-full">
+          <table className="caption-bottom text-sm">
             <TableHeader>
-              <TableRow className="bg-[hsl(220,50%,15%)] hover:bg-[hsl(220,50%,15%)] border-b border-border/30">
+              <TableRow className="bg-secondary hover:bg-secondary border-b border-border/30">
                 {headers.map((h, i) => (
                   <TableHead
                     key={i}
-                    className="whitespace-nowrap text-xs font-semibold text-blue-300 tracking-wide uppercase"
+                    className="whitespace-nowrap text-xs font-semibold text-primary tracking-wide uppercase px-4 py-2.5"
                   >
                     {h}
                   </TableHead>
@@ -46,7 +46,7 @@ export default function PreviewTable({ headers, rows }: PreviewTableProps) {
                   {row.map((cell, ci) => (
                     <TableCell
                       key={ci}
-                      className="whitespace-nowrap text-sm py-2.5"
+                      className="whitespace-nowrap text-sm py-2 px-4"
                     >
                       {cell}
                     </TableCell>
@@ -54,7 +54,7 @@ export default function PreviewTable({ headers, rows }: PreviewTableProps) {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </table>
         </div>
       </div>
     </div>
