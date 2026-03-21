@@ -43,17 +43,9 @@ export default function Index() {
     if (dragCounter.current === 0) setIsDraggingGlobal(false);
   }, []);
 
-  const handleGlobalDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      dragCounter.current = 0;
-      setIsDraggingGlobal(false);
-      const f = e.dataTransfer.files[0];
-      if (f) handleFile(f);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  );
+  const handleGlobalDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+  }, []);
 
   const doParse = useCallback(async (f: File, delimiter?: string) => {
     setData(null);
