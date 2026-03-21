@@ -4,17 +4,15 @@ import type { ParseResult } from "./csv-parser";
 
 const CHUNK_SIZE = 5000;
 
-export async function generateExcel(
+export async function buildExcelBuffer(
   data: ParseResult,
   onProgress: (pct: number) => void
-): Promise<void> {
+): Promise<Uint8Array> {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Data");
 
-  // Add header row
   sheet.addRow(data.headers);
 
-  // Style header
   const headerRow = sheet.getRow(1);
   headerRow.eachCell((cell) => {
     cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
@@ -26,26 +24,21 @@ export async function generateExcel(
     cell.alignment = { vertical: "middle", horizontal: "left" };
   });
 
-  // Auto-filters
   sheet.autoFilter = {
     from: { row: 1, column: 1 },
     to: { row: 1, column: data.headers.length },
   };
 
-  // Freeze top row
   sheet.views = [{ state: "frozen" as const, ySplit: 1 }];
 
-  // Add rows in chunks with progress
   const total = data.rows.length;
   for (let i = 0; i < total; i += CHUNK_SIZE) {
     const chunk = data.rows.slice(i, i + CHUNK_SIZE);
     chunk.forEach((row) => sheet.addRow(row));
     onProgress(Math.min(((i + CHUNK_SIZE) / total) * 100, 100));
-    // Yield to UI thread
     await new Promise((r) => setTimeout(r, 0));
   }
 
-  // Auto-size columns (scan first 100 rows)
   const scanCount = Math.min(data.rows.length, 100);
   data.headers.forEach((header, idx) => {
     let maxLen = header.length;
@@ -59,8 +52,17 @@ export async function generateExcel(
   onProgress(100);
 
   const buffer = await workbook.xlsx.writeBuffer();
-  const blob = new Blob([buffer], {
+  return new Uint8Array(buffer);
+}
+
+export async function downloadExcelInBrowser(
+  data: ParseResult,
+  onProgress: (pct: number) => void,
+  filename = "export.xlsx"
+): Promise<void> {
+  const buf = await buildExcelBuffer(data, onProgress);
+  const blob = new Blob([buf], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
-  saveAs(blob, "export.xlsx");
+  saveAs(blob, filename);
 }

@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Download, ShieldCheck, FileSpreadsheet } from "lucide-react";
+import { Download, ShieldCheck, FileSpreadsheet, MonitorDown } from "lucide-react";
 import Dropzone from "@/components/Dropzone";
 import FileStats from "@/components/FileStats";
 import PreviewTable from "@/components/PreviewTable";
@@ -8,7 +8,11 @@ import DelimiterOverride from "@/components/DelimiterOverride";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { parseCSV, type ParseResult } from "@/lib/csv-parser";
-import { generateExcel } from "@/lib/excel-generator";
+import { downloadExcelInBrowser } from "@/lib/excel-generator";
+
+const isTauri = !!import.meta.env.TAURI_ENV_PLATFORM;
+const desktopDownloadUrl = import.meta.env.VITE_DESKTOP_DOWNLOAD_URL;
+const showDesktopDownload = !isTauri && !!desktopDownloadUrl;
 
 const reveal = {
   hidden: { opacity: 0, y: 12, filter: "blur(4px)" },
@@ -153,13 +157,14 @@ export default function Index() {
     setGenerating(true);
     setProgress(0);
     try {
-      await generateExcel(data, setProgress);
+      const stem = file?.name?.replace(/\.[^/.]+$/, "") || "export";
+      await downloadExcelInBrowser(data, setProgress, `${stem}.xlsx`);
     } catch {
       setError("Failed to generate Excel file.");
     } finally {
       setGenerating(false);
     }
-  }, [data]);
+  }, [data, file?.name]);
 
   /* ── Empty state: full-page dropzone ── */
   if (!data) {
@@ -180,10 +185,24 @@ export default function Index() {
               Csv to Excel
             </h1>
           </div>
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Data never leaves your browser
-          </p>
+          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+            {showDesktopDownload && (
+              <Button variant="outline" size="sm" className="h-8 gap-1.5" asChild>
+                <a
+                  href={desktopDownloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MonitorDown className="h-3.5 w-3.5" />
+                  Desktop app
+                </a>
+              </Button>
+            )}
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+              {isTauri ? "Runs entirely on your device" : "Data never leaves your browser"}
+            </p>
+          </div>
         </motion.header>
 
         {/* Full-page dropzone */}
@@ -247,12 +266,24 @@ export default function Index() {
               </h1>
               <p className="text-xs text-muted-foreground flex items-center gap-1">
                 <ShieldCheck className="h-3 w-3 shrink-0" />
-                Client-side only
+                {isTauri ? "Local app — no upload" : "Client-side only"}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
+            {showDesktopDownload && (
+              <Button variant="outline" size="sm" className="h-8 gap-1.5 shrink-0" asChild>
+                <a
+                  href={desktopDownloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MonitorDown className="h-3.5 w-3.5" />
+                  Desktop app
+                </a>
+              </Button>
+            )}
             {/* Replace file */}
             <Dropzone onFile={handleFile} currentFile={file} compact />
 

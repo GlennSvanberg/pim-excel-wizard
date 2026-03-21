@@ -1,0 +1,18 @@
+[package]
+name = "csv-to-excel"
+version = "0.0.0"
+description = "Convert CSV to Excel locally"
+authors = ["csv-to-excel"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-fs = "2"
+tauri-plugin-process = "2"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

@@ -21,7 +21,6 @@ export function getDelimiterLabel(delimiter: string): string {
 const EXTRA_DELIMITERS = ["§", "|"];
 
 function sniffDelimiter(sample: string): string | undefined {
-  // Count occurrences of each candidate in the first few lines
   const lines = sample.split(/\r?\n/).filter(Boolean).slice(0, 10);
   if (lines.length < 2) return undefined;
 
@@ -30,7 +29,6 @@ function sniffDelimiter(sample: string): string | undefined {
   for (const delim of EXTRA_DELIMITERS) {
     const counts = lines.map((line) => line.split(delim).length - 1);
     const first = counts[0];
-    // A valid delimiter appears consistently (>0) across all sampled lines
     if (first > 0 && counts.every((c) => c === first)) {
       if (!best || first > best.score) {
         best = { delim, score: first };
@@ -41,10 +39,14 @@ function sniffDelimiter(sample: string): string | undefined {
   return best?.delim;
 }
 
-export function parseCSV(file: File, customDelimiter?: string): Promise<ParseResult> {
+/** Parse CSV from full file text (browser File API or desktop fs read). */
+export function parseCSVText(
+  fullText: string,
+  customDelimiter?: string
+): Promise<ParseResult> {
   return new Promise((resolve, reject) => {
     const run = (delimiter?: string) => {
-      Papa.parse(file, {
+      Papa.parse(fullText, {
         header: true,
         skipEmptyLines: true,
         dynamicTyping: false,
@@ -67,14 +69,16 @@ export function parseCSV(file: File, customDelimiter?: string): Promise<ParseRes
       return;
     }
 
-    // Pre-sniff for exotic delimiters by reading a small sample
-    const reader = new FileReader();
-    reader.onload = () => {
-      const sample = (reader.result as string).slice(0, 8192);
-      const sniffed = sniffDelimiter(sample);
-      run(sniffed);
-    };
-    reader.onerror = () => reject(new Error("Failed to read file"));
-    reader.readAsText(file.slice(0, 8192));
+    const sample = fullText.slice(0, 8192);
+    const sniffed = sniffDelimiter(sample);
+    run(sniffed);
   });
+}
+
+export async function parseCSV(
+  file: File,
+  customDelimiter?: string
+): Promise<ParseResult> {
+  const fullText = await file.text();
+  return parseCSVText(fullText, customDelimiter);
 }
