@@ -4,6 +4,7 @@ import { Download, ShieldCheck } from "lucide-react";
 import Dropzone from "@/components/Dropzone";
 import FileStats from "@/components/FileStats";
 import PreviewTable from "@/components/PreviewTable";
+import DelimiterOverride from "@/components/DelimiterOverride";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { parseCSV, type ParseResult } from "@/lib/csv-parser";
@@ -21,14 +22,14 @@ export default function Index() {
   const [generating, setGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [customDelimiter, setCustomDelimiter] = useState<string>("");
 
-  const handleFile = useCallback(async (f: File) => {
-    setFile(f);
+  const doParse = useCallback(async (f: File, delimiter?: string) => {
     setData(null);
     setError(null);
     setParsing(true);
     try {
-      const result = await parseCSV(f);
+      const result = await parseCSV(f, delimiter || undefined);
       setData(result);
     } catch {
       setError("Failed to parse file. Please check the format and try again.");
@@ -36,6 +37,19 @@ export default function Index() {
       setParsing(false);
     }
   }, []);
+
+  const handleFile = useCallback(async (f: File) => {
+    setFile(f);
+    setCustomDelimiter("");
+    await doParse(f);
+  }, [doParse]);
+
+  const handleDelimiterChange = useCallback(async (delimiter: string) => {
+    setCustomDelimiter(delimiter);
+    if (file) {
+      await doParse(file, delimiter);
+    }
+  }, [file, doParse]);
 
   const handleDownload = useCallback(async () => {
     if (!data) return;
@@ -91,12 +105,17 @@ export default function Index() {
             variants={{ visible: { transition: { staggerChildren: 0.1 } } }}
             className="mt-8 space-y-6"
           >
-            {/* Stats */}
-            <motion.div variants={reveal}>
+            {/* Stats + Delimiter Override */}
+            <motion.div variants={reveal} className="space-y-3">
               <FileStats
                 rowCount={data.rowCount}
                 columnCount={data.headers.length}
                 delimiter={data.delimiter}
+              />
+              <DelimiterOverride
+                detectedDelimiter={data.delimiter}
+                customDelimiter={customDelimiter}
+                onDelimiterChange={handleDelimiterChange}
               />
             </motion.div>
 
